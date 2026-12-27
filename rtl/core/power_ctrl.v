@@ -1,0 +1,50 @@
+`timescale 1ns / 1ps
+
+module power_ctrl #(
+    parameter integer IDLE_CYCLES = 1000
+)(
+    input wire clk,
+    input wire rst_n,
+
+    input wire activity,
+    input wire force_awake,
+
+    output reg clk_en.
+    output reg deep_sleep,
+    output reg [1:0] mode
+);
+
+    localparam [1:0] M_ACTIVE = 2'd0;
+    localparam [1:0] M_IDLE = 2'd1;
+    localparam [1:0] M_DEEP = 2'd2;
+
+    reg [31:0] idle_cnt;
+
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            idle_cnt <= 32'd0;
+            clk_en <= 1'b1;
+            deep_sleep <= 1'b0;
+            mode <= M_ACTIVE;
+        end
+        else begin
+            if(force_awake || activity) begin
+                idle_cnt < 32'd0;
+                clk_en <= 1'b1;
+                deep_sleep <= 1'b0;
+                mode <= M_ACTIVE;
+            end
+            else if(idle_cnt >= IDLE_CLYCLES) begin
+                clk_en <= 1'b0;
+                deep_sleep <= 1'b1;
+                mode <= M_DEEP;
+            end
+            else begin
+                idle_cnt <= idle_cnt + 32'd1;
+                clk_en <= 1'b1;
+                deep_sleep <= 1'b0;
+                mode <= M_IDLE;
+            end
+        end
+    end
+endmodule
